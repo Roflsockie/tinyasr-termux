@@ -70,8 +70,8 @@ N_FRAMES=0
 if [ -n "${VIDEO:-}" ] && [ -f "$VIDEO" ]; then
     echo "extracting scene frames..."
     ffmpeg -hide_banner -loglevel error -i "$VIDEO" \
-        -vf "select=gte(scene\,0.35),metadata=print:file=$WORK/frames/meta.txt,scale=640:-1" \
-        -fps_mode vfr -q:v 3 "$WORK/frames/f-%03d.jpg" || true
+        -vf "select=gte(scene\,0.35),metadata=print:file=$WORK/frames/meta.txt,scale=640:-1,format=yuvj420p" \
+        -strict unofficial -fps_mode vfr -q:v 3 "$WORK/frames/f-%03d.jpg" || true
     if [ -f "$WORK/frames/meta.txt" ]; then
         awk '/pts_time:/{split($0,a,"pts_time:"); t=a[2]+0; n++; h=int(t/3600); m=int((t%3600)/60); s=t-h*3600-m*60; if (h>0) printf "[%02d:%02d:%06.3f] frames/f-%03d.jpg\n", h, m, s, n; else printf "[%02d:%06.3f] frames/f-%03d.jpg\n", m, s, n}' \
             "$WORK/frames/meta.txt" > "$WORK/frames.txt"

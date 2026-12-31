@@ -34,3 +34,9 @@ A native Rust command-line tool that transcribes an audio file on a phone (Termu
 ## What is done
 
 - Stage 1: cloned fork into `$HOME/tinyasr-termux`; created `AGENTS.md`, `LESSONS.md`, `docs/PROJECT-PLAN.md`.
+## 31.12.2026 23:30: статус tinyasr-parse (финальный тест JRjPBrET2ZA)
+- Работает надёжно: скачивание yt-dlp, TinyASR --timestamps, OCR tesseract (eng+rus). Проверено на 50sh9BxlZjM: 82 кадра, 104 строки, ~3,5 мин.
+- Не работает: на финальном ролике JRjPBrET2ZA (AV1 720p, 603 с) кадры ffmpeg scene>=0.35 дали 0 файлов, ошибок нет. Транскрипт и OCR по 0 кадрам есть, только аудио-разбор.
+- Правка: в ffmpeg добавлены format=yuvj420p и -strict unofficial (ошибка mjpeg non full-range), но 0 кадров осталось. Причина не выяснена (AV1/сцена/порог?).
+- Варианты решения: 1) понизить порог scene до 0.2 и проверить счёт кадров; 2) добавить fallback при 0 кадрах: fps=1/15 (кадр каждые 15 с) через metadata=print; 3) проверить scene-фильтр на AV1 отдельным ffmpeg прогоном с showinfo; 4) при необходимости заменить на готовый инструмент (watch-video keyframes/ffmpeg).
+- Тест после правки: JRjPBrET2ZA, ждём >0 кадров, OCR, RESULT.md.

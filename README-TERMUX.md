@@ -124,3 +124,7 @@ tinyasr-parse <url-or-file> [--lang en] [--threads 4] [--beam 4]
 - `tinyasr` – the Rust CLI built above.
 - `tesseract` + `eng`/`rus` traineddata – OCR of frames (text on slides)..
 
+
+## Known issue (31.12.2026)
+- On the test video JRjPBrET2ZA (AV1 720p) ffmpeg scene detection produced 0 frames.
+- Transcript still works (audio-only mode). Fix plan: see docs/PROJECT-PLAN.md section «31.12.2026 23:30».
