@@ -65,9 +65,24 @@ ffmpeg -y -i "$SRC_AUDIO" -ac 1 -ar 16000 -c:a pcm_s16le "$AUDIO_WAV" >/dev/null
 }
 
 # crv for slide frames (best-effort; may fail for audio-only)
-echo "running crv..."
-crv "$SRC" -o "$WORK" --no-transcribe --scene 0.3 --grid --report --overwrite \
-    >"$WORK/crv.log" 2>&1 || true
+CRV_OUT="$WORK/crv"
+VIDEO_SRC=""
+if [ "$IS_URL" = "1" ]; then
+    echo "downloading video..."
+    yt-dlp -f "bestvideo[height<=720]+bestaudio/best[height<=720]" -o "$WORK/video.%(ext)s" "$SRC" \
+        >/dev/null 2>"$WORK/video.log" || true
+    VIDEO_SRC="$(ls "$WORK"/video.* 2>/dev/null | grep -v '\.log$' | head -1)"
+else
+    VIDEO_SRC="$SRC"
+fi
+if [ -n "$VIDEO_SRC" ] && [ -f "$VIDEO_SRC" ]; then
+    mkdir -p "$CRV_OUT"
+    echo "running crv..."
+    crv "$VIDEO_SRC" -o "$CRV_OUT" --no-transcribe --scene 0.3 --max-frames 40 --fps-floor 3 --overwrite \
+        >"$WORK/crv.log" 2>&1 || true
+else
+    echo "no video, skipping crv"
+fi
 
 # duration and title
 if [ "$IS_URL" = "1" ]; then
@@ -120,7 +135,7 @@ to_sec() {
 } > "$RESULT"
 
 # parse crv frames if available
-FRAMES_JSON="$WORK/frames.json"
+FRAMES_JSON="$CRV_OUT/frames.json"
 if [ -f "$FRAMES_JSON" ] && [ -s "$FRAMES_JSON" ]; then
     # extract files and timestamps
     mapfile -t FRAME_FILES < <(grep -o '"file": "[^"]*"' "$FRAMES_JSON" | sed 's/.*"file": "//;s/"$//')
@@ -136,7 +151,7 @@ if [ -f "$FRAMES_JSON" ] && [ -s "$FRAMES_JSON" ]; then
         ts="${FRAME_TSSTR[$i]}"
         if (( i+1 < N )); then t1="${FRAME_TIMES[$((i+1))]}" else t1="999999"; fi
         echo "### Slide $((i+1)) — $ts" >> "$RESULT"
-        echo "Frame: frames/$f" >> "$RESULT"
+        echo "Frame: crv/frames/$f" >> "$RESULT"
         echo "Transcript:" >> "$RESULT"
         any=0
         for line in "${T_LINES[@]}"; do
