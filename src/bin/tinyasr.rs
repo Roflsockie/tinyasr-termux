@@ -1,6 +1,6 @@
 use std::process::exit;
 
-const USAGE: &str = "Usage: tinyasr --model <file.tzf> --vad <silero_vad.onnx> --lang <code> [--beam N] [--threads N] <audio.wav>\n\nOptions:\n  --model <file.tzf>   Recognizer model (.tzf, uncompressed).\n  --vad <file.onnx>    Silero VAD model (silero_vad.onnx).\n  --lang <code>        Language code, e.g. en.\n  --beam N             Beam width (default 4; 1 = greedy).\n  --threads N          Worker threads (default 1).\n  --help               Print this help and exit.\n";
+const USAGE: &str = "Usage: tinyasr --model <file.tzf> --vad <silero_vad.onnx> --lang <code> [--beam N] [--threads N] [--timestamps] <audio.wav>\n\nOptions:\n  --model <file.tzf>   Recognizer model (.tzf, uncompressed).\n  --vad <file.onnx>    Silero VAD model (silero_vad.onnx).\n  --lang <code>        Language code, e.g. en.\n  --beam N             Beam width (default 4; 1 = greedy).\n  --threads N          Worker threads (default 1).\n  --timestamps         Print [MM:SS.mmm --> MM:SS.mmm] before each sentence.\n  --help               Print this help and exit.\n";
 
 struct WavErr {
     code: i32,
@@ -12,7 +12,7 @@ fn fail(e: WavErr) -> ! {
     exit(e.code);
 }
 
-fn parse_args() -> (String, String, String, usize, usize, String) {
+fn parse_args() -> (String, String, String, usize, usize, bool, String) {
     let args: Vec<String> = std::env::args().collect();
     let mut model = None;
     let mut vad = None;
@@ -20,6 +20,7 @@ fn parse_args() -> (String, String, String, usize, usize, String) {
     let mut beam: usize = 4;
     let mut threads: usize = 1;
     let mut audio = None;
+    let mut timestamps = false;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -52,11 +53,15 @@ fn parse_args() -> (String, String, String, usize, usize, String) {
                 if i >= args.len() { eprintln!("error: --threads needs a value"); exit(2); }
                 threads = args[i].parse().unwrap_or_else(|_| { eprintln!("error: bad --threads value"); exit(2); });
             }
+            "--timestamps" => {
+                timestamps = true;
+            }
             s if s.starts_with("--model=") => model = Some(s["--model=".len()..].to_string()),
             s if s.starts_with("--vad=") => vad = Some(s["--vad=".len()..].to_string()),
             s if s.starts_with("--lang=") => lang = Some(s["--lang=".len()..].to_string()),
             s if s.starts_with("--beam=") => beam = s["--beam=".len()..].parse().unwrap_or_else(|_| { eprintln!("error: bad --beam value"); exit(2); }),
             s if s.starts_with("--threads=") => threads = s["--threads=".len()..].parse().unwrap_or_else(|_| { eprintln!("error: bad --threads value"); exit(2); }),
+            s if s == "--timestamps" => timestamps = true,
             s if s.starts_with('-') => {
                 eprintln!("error: unknown option {}", s);
                 exit(2);
@@ -75,7 +80,7 @@ fn parse_args() -> (String, String, String, usize, usize, String) {
     let vad = vad.unwrap_or_else(|| { eprintln!("error: --vad is required"); exit(2); });
     let lang = lang.unwrap_or_else(|| { eprintln!("error: --lang is required"); exit(2); });
     let audio = audio.unwrap_or_else(|| { eprintln!("error: audio.wav is required"); exit(2); });
-    (model, vad, lang, beam.max(1), threads.max(1), audio)
+    (model, vad, lang, beam.max(1), threads.max(1), timestamps, audio)
 }
 
 fn read_wav(path: &str) -> Result<Vec<f32>, WavErr> {
@@ -138,8 +143,17 @@ fn read_wav(path: &str) -> Result<Vec<f32>, WavErr> {
     Ok(out)
 }
 
+fn fmt_time(sec: f32) -> String {
+    let total_ms = (sec * 1000.0).round() as i64;
+    let ms = total_ms.rem_euclid(1000);
+    let total_s = total_ms.div_euclid(1000);
+    let s = total_s.rem_euclid(60);
+    let m = total_s / 60;
+    format!("{:02}:{:02}.{:03}", m, s, ms)
+}
+
 fn main() {
-    let (model_path, vad_path, lang, beam, threads, audio_path) = parse_args();
+    let (model_path, vad_path, lang, beam, threads, timestamps, audio_path) = parse_args();
 
     let mut models = match tinyasr::Models::load_file(&model_path, &vad_path) {
         Ok(m) => m,
@@ -176,6 +190,12 @@ fn main() {
             }
             line.push_str(&w.text);
         }
-        println!("{}", line);
+        if timestamps && !words.is_empty() {
+            let start = words.first().unwrap().start;
+            let end = words.last().unwrap().end;
+            println!("[{} --> {}] {}", fmt_time(start), fmt_time(end), line);
+        } else {
+            println!("{}", line);
+        }
     }
 }
