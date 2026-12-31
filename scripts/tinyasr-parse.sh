@@ -149,7 +149,7 @@ if [ -f "$FRAMES_JSON" ] && [ -s "$FRAMES_JSON" ]; then
         f="${FRAME_FILES[$i]}"
         t0="${FRAME_TIMES[$i]}"
         ts="${FRAME_TSSTR[$i]}"
-        if (( i+1 < N )); then t1="${FRAME_TIMES[$((i+1))]}" else t1="999999"; fi
+        if (( i+1 < N )); then t1="${FRAME_TIMES[$((i+1))]}"; else t1="999999"; fi
         echo "### Slide $((i+1)) — $ts" >> "$RESULT"
         echo "Frame: crv/frames/$f" >> "$RESULT"
         echo "Transcript:" >> "$RESULT"
