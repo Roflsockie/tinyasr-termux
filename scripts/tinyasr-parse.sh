@@ -43,10 +43,16 @@ rm -rf "$WORK"; mkdir -p "$WORK/frames"
 
 if [ "$IS_URL" = "1" ]; then
     echo "downloading audio and video..."
-    yt-dlp -x --audio-format m4a -o "$WORK/audio.%(ext)s" "$SRC" >/dev/null 2>&1
-    yt-dlp -f "bestvideo[height<=720]+bestaudio/best[height<=720]" -o "$WORK/video.%(ext)s" "$SRC" >/dev/null 2>&1 || true
+    for i in 1 2 3; do
+        yt-dlp -x --audio-format m4a -o "$WORK/audio.%(ext)s" "$SRC" >/dev/null 2>&1 || true
+        [ -f "$WORK/audio.m4a" ] && break
+    done
+    for i in 1 2 3; do
+        yt-dlp -f "bestvideo[height<=720]+bestaudio/best[height<=720]" -o "$WORK/video.%(ext)s" "$SRC" >/dev/null 2>&1 || true
+        VIDEO="$(ls "$WORK"/video.* 2>/dev/null | grep -v '\.log$' | head -1 || true)"
+        [ -n "$VIDEO" ] && break
+    done
     AUDIO="$WORK/audio.m4a"
-    VIDEO="$(ls "$WORK"/video.* 2>/dev/null | grep -v '\.log$' | head -1 || true)"
 else
     AUDIO="$SRC"
     VIDEO="$SRC"
