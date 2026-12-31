@@ -95,10 +95,10 @@ audio, about 19.6x realtime. Transcript: 68 lines.
 - The `--timestamps` flag prints `[MM:SS.mmm --> MM:SS.mmm]` before each sentence
   with start and end times from the word array.
 
-## tinyasr-parse: transcript with slide frames
+## tinyasr-parse: transcript with scene frames
 
-A bash script (`scripts/tinyasr-parse.sh`) that wraps yt-dlp, ffmpeg, crv and
-tinyasr to produce a markdown RESULT.md with slide-level timing.
+A short bash script (`scripts/tinyasr-parse.sh`): yt-dlp + ffmpeg scene frames +
+tinyasr. Fast on a phone (about 3 minutes for a 15-minute video).
 
 ### Quick usage
 
@@ -106,38 +106,19 @@ tinyasr to produce a markdown RESULT.md with slide-level timing.
 tinyasr-parse <url-or-file> [--lang en] [--threads 4] [--beam 4]
 ```
 
-- If the argument is a YouTube URL, the script downloads the video with yt-dlp,
-  extracts audio, converts it to 16 kHz mono WAV, runs crv to produce slide
-  frames (image + timestamps per frame), then runs tinyasr with `--timestamps`
-  to transcribe the audio. The RESULT.md file contains a list of slides, each
-  with the frame image, the relative time interval, and the transcript sentences
-  that fall inside that interval.
-
-- If the argument is a local file (audio or video), the script converts the audio
-  and runs crv; crv may not produce frames for audio‑only files, in which case
-  RESULT.md contains the full transcript with a note that no slide frames were
-  available.
-
-Example:
-
-```sh
-tinyasr-parse https://www.youtube.com/watch?v=i29N3HB_o4Q --lang en --threads 4
-```
-
-The output `RESULT.md` in `$HOME/.cache/tinyasr-parse/<video-id>/` contains
-sections:
-
-- **Source / Title / Duration / Model / Threads / Beam / Language / Processing time**
-- **Slides** (if crv returned frame timestamps) – each slide shows the frame
-  file and the transcript sentences whose timestamps lie within the slide’s
-  time interval.
-- **Frames** – a note when crv could not return frame timestamps (e.g. audio‑only
-  source), followed by the full transcript.
+- URL: downloads audio and 720p video with yt-dlp (3 tries on transient 403),
+  converts audio to 16 kHz mono WAV, runs tinyasr `--timestamps`, then extracts
+  scene-change frames with ffmpeg (`scene >= 0.35`, 640 px wide).
+- Local file: uses it directly for audio and frames.
+- Output folder `$HOME/.cache/tinyasr-parse/<id>/`: `RESULT.md`, `transcript.txt`,
+  `frames.txt` (time + file) and `frames/f-NNN.jpg`. Temporary audio/video files
+  are removed at the end.
+- Next step: read `transcript.txt` and the frames, then write the final analysis
+  document.
 
 ### Dependencies
 
-- `yt-dlp` – to download YouTube video/audio.
-- `crv` – claude-real-video for scene‑aware frame extraction (requires a video
-  source; audio‑only files will not produce frames).
-- `tinyasr` – the Rust CLI built above.
+- `yt-dlp` – download audio/video.
+- `ffmpeg` / `ffprobe` – WAV conversion and scene frames.
+- `tinyasr` – the Rust CLI built above..
 
