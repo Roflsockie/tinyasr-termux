@@ -9,10 +9,10 @@ if [ -z "$SRC" ]; then
 fi
 shift
 
-LANG_CODE="en"; THREADS="4"; BEAM="4"
+LANG_CODE="en"; THREADS="4"; BEAM="4"; OCR_LANG="eng"
 while [ $# -gt 0 ]; do
     case "$1" in
-        --lang) LANG_CODE="$2"; shift 2 ;;
+        --lang) LANG_CODE="$2"; [ "$2" = "ru" ] && OCR_LANG="rus"; shift 2 ;;
         --threads) THREADS="$2"; shift 2 ;;
         --beam) BEAM="$2"; shift 2 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -77,6 +77,12 @@ if [ -n "${VIDEO:-}" ] && [ -f "$VIDEO" ]; then
             "$WORK/frames/meta.txt" > "$WORK/frames.txt"
         rm -f "$WORK/frames/meta.txt"
         N_FRAMES="$(wc -l < "$WORK/frames.txt" | tr -d ' ')"
+        echo "reading text from frames (OCR)..."
+        while read -r ts f; do
+            text="$(tesseract "$WORK/$f" stdout -l "$OCR_LANG" 2>/dev/null | tr '\n' ' ' | sed 's/  */ /g; s/^ //; s/ $//')"
+            printf '### %s %s\n%s\n\n' "$ts" "$f" "${text:-(no text)}"
+        done < "$WORK/frames.txt" > "$WORK/frames_ocr.txt"
+        mv "$WORK/frames_ocr.txt" "$WORK/frames.txt"
     fi
 fi
 

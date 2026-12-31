@@ -98,7 +98,7 @@ audio, about 19.6x realtime. Transcript: 68 lines.
 ## tinyasr-parse: transcript with scene frames
 
 A short bash script (`scripts/tinyasr-parse.sh`): yt-dlp + ffmpeg scene frames +
-tinyasr. Fast on a phone (about 3 minutes for a 15-minute video).
+tinyasr + tesseract OCR (about 3-4 minutes for a 15-minute video).
 
 ### Quick usage
 
@@ -108,7 +108,8 @@ tinyasr-parse <url-or-file> [--lang en] [--threads 4] [--beam 4]
 
 - URL: downloads audio and 720p video with yt-dlp (3 tries on transient 403),
   converts audio to 16 kHz mono WAV, runs tinyasr `--timestamps`, then extracts
-  scene-change frames with ffmpeg (`scene >= 0.35`, 640 px wide).
+  scene-change frames with ffmpeg (`scene >= 0.35`, 640 px wide), then runs
+  tesseract OCR on every frame.
 - Local file: uses it directly for audio and frames.
 - Output folder `$HOME/.cache/tinyasr-parse/<id>/`: `RESULT.md`, `transcript.txt`,
   `frames.txt` (time + file) and `frames/f-NNN.jpg`. Temporary audio/video files
@@ -120,5 +121,6 @@ tinyasr-parse <url-or-file> [--lang en] [--threads 4] [--beam 4]
 
 - `yt-dlp` – download audio/video.
 - `ffmpeg` / `ffprobe` – WAV conversion and scene frames.
-- `tinyasr` – the Rust CLI built above..
+- `tinyasr` – the Rust CLI built above.
+- `tesseract` + `eng`/`rus` traineddata – OCR of frames (text on slides)..
 
