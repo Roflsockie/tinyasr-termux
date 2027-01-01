@@ -128,3 +128,7 @@ tinyasr-parse <url-or-file> [--lang en] [--threads 4] [--beam 4]
 ## Known issue (31.12.2026)
 - On the test video JRjPBrET2ZA (AV1 720p) ffmpeg scene detection produced 0 frames.
 - Transcript still works (audio-only mode). Fix plan: see docs/PROJECT-PLAN.md section «31.12.2026 23:30».
+
+## Разбор видео с YouTube на телефоне
+
+`scripts/yt-video.sh <ссылка|id>`: главы из описания → видео 720p → аудио 16k → транскрипт TinyASR с таймкодами → кадры на начало глав. Результат в `/sdcard/Developer/YouTube/<id>/`. Для гайдов по играм OCR и «слайды» не нужны (подробности и ошибки — `docs/YOUTUBE-VIDEO.md` и `LESSONS.md`).
